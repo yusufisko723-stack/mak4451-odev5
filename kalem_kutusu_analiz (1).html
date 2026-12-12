@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAK4451 - Ödev 5 | 2 Bölmeli Kalem Kutusu Varlık-Yokluk Analizi</title>
+  <script type="text/javascript" src="https://gc.kis.v2.scr.kaspersky-labs.com/FD126C42-EBFA-4E12-B309-BB3FDD723AC1/main.js?attr=JNVC72vXPZoPf6LJYAof6Jc3Q29NIyNpjEUDpDdhuPCgaksKcHoZ68cy-pegQD9YWzLBI1GeSQR3Aus-QG4yFmq-dsADUhTmxGonVLMihVK4SnDxFO2AH3OCi2s_NlON_0XRLMaezyQ9eoRsHle39gcKrdWCnRrGS6nGuPpDHqCLRija9AH9iD3nE9ByEUNMMvNS3GXkvSBnszge91Iqbn3NB7PHt30-DwhPiBJakhquczqg7bEkysxOFPTM4GDdudaC3mNiDwi_2h0fxadWIJB6pSWguqXosCkH8XjW2wr2xN12mmZFWjiGDXx7__Ip1O5Uva15Q3dcqoh8Rca2lg" charset="UTF-8"></script><style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --ok: #16a34a;
+      --nok: #dc2626;
+      --border: #cbd5e1;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: var(--bg); color: var(--text); }
+    .container { max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 20px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+    h1 { margin: 0 0 6px; font-size: 1.4rem; }
+    h2 { margin: 0 0 12px; font-size: 1.1rem; }
+    .subtitle { margin: 0; color: var(--muted); font-size: 0.92rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+    label { display: block; font-size: 0.88rem; font-weight: 600; margin-bottom: 6px; }
+    input[type="password"], input[type="number"], input[type="file"], select {
+      width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 0.92rem;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+    button {
+      padding: 10px 16px; border: none; border-radius: 8px; font-weight: 600; cursor: pointer;
+      background: var(--primary); color: #fff; font-size: 0.92rem;
+    }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    button.secondary { background: #475569; }
+    canvas { width: 100%; max-height: 460px; object-fit: contain; border-radius: 8px; border: 1px dashed var(--border); background: #f8fafc; }
+    .badge {
+      display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 0.95rem;
+    }
+    .ok { background: #dcfce7; color: var(--ok); }
+    .nok { background: #fee2e2; color: var(--nok); }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.9rem; }
+    th, td { border: 1px solid var(--border); padding: 8px 10px; text-align: left; }
+    th { background: #f1f5f9; }
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 12px; border-radius: 8px;
+      overflow-x: auto; font-size: 0.82rem; margin: 10px 0 0;
+    }
+    .hint { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="card">
+      <h1>MAK4451 · Ödev 5 — Senaryo C (Varlık–Yokluk)</h1>
+      <p class="subtitle">2 Bölmeli Kalem Kutusu için yerel görüntü işleme (parlaklık & kenar eşiği) + Gemini API JSON doğrulama</p>
+    </div>
+
+    <div class="card grid-2">
+      <div>
+        <label for="fileInput">1. Kalem Kutusu Fotoğrafı Yükle</label>
+        <input type="file" id="fileInput" accept="image/*" />
+        <p class="hint">Fotoğrafta 2 bölme yan yana (Sol / Sağ) veya altlı üstlü (Üst / Alt) görünmelidir.</p>
+      </div>
+
+      <div>
+        <label for="layout">2. Bölme Düzeni</label>
+        <select id="layout">
+          <option value="horizontal">Yan Yana (Sol / Sağ Bölme)</option>
+          <option value="vertical">Üst Üste (Üst / Alt Bölme)</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="apiKey">3. Gemini API Anahtarı (Koda gömülmez)</label>
+        <input type="password" id="apiKey" placeholder="AIza..." autocomplete="off" />
+        <p class="hint">Anahtar yalnızca tarayıcı belleğinde tutulur ve raporda/ekran görüntüsünde gizlenmelidir.</p>
+      </div>
+
+      <div>
+        <label for="edgeThreshold">4. Yerel Kenar Yoğunluğu Eşiği (0–100)</label>
+        <input type="number" id="edgeThreshold" value="14" min="1" max="100" step="1" />
+        <p class="hint">Boş bölmenin kenar yoğunluğu düşük, dolu bölmenin kenar yoğunluğu yüksektir.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="row" style="margin-top:0; margin-bottom:12px;">
+        <button id="btnLocal" disabled>Yerel Görüntü İşleme Çalıştır</button>
+        <button id="btnGemini" class="secondary" disabled>Gemini API ile JSON Doğrula</button>
+      </div>
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="card">
+      <h2>Sonuç Paneli</h2>
+      <div id="overallStatus" class="hint">Henüz analiz çalıştırılmadı.</div>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Bölme</th>
+            <th>Yerel Analiz (Parlaklık / Kenar)</th>
+            <th>Yerel Karar</th>
+            <th>Gemini API Kararı</th>
+            <th>Güven / Açıklama</th>
+          </tr>
+        </thead>
+        <tbody id="resultBody">
+          <tr><td colspan="5" style="color:#64748b;">Fotoğraf yükleyip analiz başlatın.</td></tr>
+        </tbody>
+      </table>
+
+      <div id="missingSummary" style="margin-top:12px; font-weight:600;"></div>
+      <pre id="rawJson" style="display:none;"></pre>
+    </div>
+  </div>
+
+  <script>
+    const fileInput = document.getElementById('fileInput');
+    const layoutSelect = document.getElementById('layout');
+    const apiKeyInput = document.getElementById('apiKey');
+    const edgeThresholdInput = document.getElementById('edgeThreshold');
+    const btnLocal = document.getElementById('btnLocal');
+    const btnGemini = document.getElementById('btnGemini');
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const overallStatus = document.getElementById('overallStatus');
+    const resultBody = document.getElementById('resultBody');
+    const missingSummary = document.getElementById('missingSummary');
+    const rawJson = document.getElementById('rawJson');
+
+    let loadedImage = null;
+    let imageDataUrl = null;
+    let lastLocal = null;
+    let lastGemini = null;
+
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        imageDataUrl = ev.target.result;
+        const img = new Image();
+        img.onload = () => {
+          loadedImage = img;
+          canvas.width = img.width;
+          canvas.height = img.height;
+          ctx.drawImage(img, 0, 0);
+          btnLocal.disabled = false;
+          btnGemini.disabled = false;
+          lastLocal = null;
+          lastGemini = null;
+          rawJson.style.display = 'none';
+          overallStatus.innerHTML = 'Fotoğraf yüklendi. Analiz butonlarına basabilirsiniz.';
+          drawRoiBoxes();
+        };
+        img.src = imageDataUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+
+    layoutSelect.addEventListener('change', () => {
+      if (loadedImage) drawRoiBoxes();
+    });
+
+    function getRegions() {
+      const w = canvas.width;
+      const h = canvas.height;
+      const padX = Math.round(w * 0.04);
+      const padY = Math.round(h * 0.06);
+      if (layoutSelect.value === 'horizontal') {
+        const half = Math.floor(w / 2);
+        return [
+          { name: 'Bölme 1 (Sol)', x: padX, y: padY, w: half - padX * 1.5, h: h - padY * 2 },
+          { name: 'Bölme 2 (Sağ)', x: half + Math.round(padX * 0.5), y: padY, w: half - padX * 1.5, h: h - padY * 2 }
+        ];
+      } else {
+        const half = Math.floor(h / 2);
+        return [
+          { name: 'Bölme 1 (Üst)', x: padX, y: padY, w: w - padX * 2, h: half - padY * 1.5 },
+          { name: 'Bölme 2 (Alt)', x: padX, y: half + Math.round(padY * 0.5), w: w - padX * 2, h: half - padY * 1.5 }
+        ];
+      }
+    }
+
+    function drawRoiBoxes(statuses = null) {
+      if (!loadedImage) return;
+      ctx.drawImage(loadedImage, 0, 0);
+      const regions = getRegions();
+      regions.forEach((r, idx) => {
+        const status = statuses ? statuses[idx] : null;
+        ctx.lineWidth = Math.max(3, Math.round(canvas.width / 220));
+        ctx.strokeStyle = status === 'VAR' ? '#16a34a' : status === 'YOK' ? '#dc2626' : '#2563eb';
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        ctx.fillStyle = ctx.strokeStyle;
+        ctx.font = `bold ${Math.max(16, Math.round(canvas.width / 40))}px system-ui`;
+        const label = status ? `${r.name}: ${status}` : r.name;
+        ctx.fillRect(r.x, r.y, ctx.measureText(label).width + 18, Math.max(26, Math.round(canvas.width / 30)));
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(label, r.x + 9, r.y + Math.max(20, Math.round(canvas.width / 42)));
+      });
+    }
+
+    function analyzeRegion(r) {
+      const imgData = ctx.getImageData(Math.round(r.x), Math.round(r.y), Math.round(r.w), Math.round(r.h));
+      const d = imgData.data;
+      const width = imgData.width;
+      const height = imgData.height;
+
+      const gray = new Float32Array(width * height);
+      let brightnessSum = 0;
+      for (let i = 0; i < width * height; i++) {
+        const g = 0.299 * d[i * 4] + 0.587 * d[i * 4 + 1] + 0.114 * d[i * 4 + 2];
+        gray[i] = g;
+        brightnessSum += g;
+      }
+      const meanBrightness = brightnessSum / (width * height);
+
+      let edgeCount = 0;
+      const edgeLimit = 28;
+      for (let y = 1; y < height - 1; y++) {
+        for (let x = 1; x < width - 1; x++) {
+          const idx = y * width + x;
+          const gx = Math.abs(gray[idx + 1] - gray[idx - 1]);
+          const gy = Math.abs(gray[idx + width] - gray[idx - width]);
+          if (gx + gy > edgeLimit) edgeCount++;
+        }
+      }
+      const edgePercent = (edgeCount / (width * height)) * 100;
+      const threshold = Number(edgeThresholdInput.value) || 14;
+      return {
+        meanBrightness: meanBrightness.toFixed(1),
+        edgePercent: edgePercent.toFixed(1),
+        present: edgePercent >= threshold ? 'VAR' : 'YOK'
+      };
+    }
+
+    btnLocal.addEventListener('click', () => {
+      if (!loadedImage) return;
+      ctx.drawImage(loadedImage, 0, 0);
+      const regions = getRegions();
+      lastLocal = regions.map((r) => ({ name: r.name, ...analyzeRegion(r) }));
+      drawRoiBoxes(lastLocal.map((x) => x.present));
+      renderTable();
+    });
+
+    btnGemini.addEventListener('click', async () => {
+      const key = apiKeyInput.value.trim();
+      if (!key) {
+        alert('Lütfen önce Gemini API anahtarını girin.');
+        return;
+      }
+      if (!imageDataUrl) return;
+
+      btnGemini.disabled = true;
+      btnGemini.textContent = 'Gemini analiz ediyor...';
+
+      const base64Data = imageDataUrl.split(',')[1];
+      const mimeType = imageDataUrl.split(';')[0].split(':')[1];
+      const layoutDesc = layoutSelect.value === 'horizontal' ? 'Sol ve Sağ' : 'Üst ve Alt';
+
+      const prompt = `Bu fotoğrafta 2 bölmeli bir kalem kutusu var (${layoutDesc} şeklinde). Her bir bölmenin içinde nesne/kalem/malzeme olup olmadığını kontrol et. Sadece geçerli bir JSON döndür, başka açıklama yazma. Şema:
+{
+  "bolmeler": [
+    {"bolme": 1, "durum": "VAR", "guven": "yüksek", "aciklama": "kısa açıklama"},
+    {"bolme": 2, "durum": "YOK", "guven": "yüksek", "aciklama": "kısa açıklama"}
+  ]
+}
+"durum" alanı yalnızca "VAR" veya "YOK" olabilir.`;
+
+      try {
+        const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${encodeURIComponent(key)}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [
+                { text: prompt },
+                { inline_data: { mime_type: mimeType, data: base64Data } }
+              ]
+            }],
+            generationConfig: { responseMimeType: 'application/json' }
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || 'API hatası');
+        const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+        const parsed = JSON.parse(text);
+        lastGemini = parsed.bolmeler || [];
+        rawJson.style.display = 'block';
+        rawJson.textContent = JSON.stringify(parsed, null, 2);
+        renderTable();
+      } catch (err) {
+        alert('Gemini API hatası: ' + err.message);
+      } finally {
+        btnGemini.disabled = false;
+        btnGemini.textContent = 'Gemini API ile JSON Doğrula';
+      }
+    });
+
+    function renderTable() {
+      const regions = getRegions();
+      const rows = regions.map((r, i) => {
+        const loc = lastLocal ? lastLocal[i] : null;
+        const gem = lastGemini ? lastGemini[i] : null;
+        return `
+          <tr>
+            <td><strong>${r.name}</strong></td>
+            <td>${loc ? `Parlaklık: ${loc.meanBrightness} / Kenar: %${loc.edgePercent}` : '-'}</td>
+            <td>${loc ? `<span class="badge ${loc.present === 'VAR' ? 'ok' : 'nok'}">${loc.present}</span>` : '-'}</td>
+            <td>${gem ? `<span class="badge ${gem.durum === 'VAR' ? 'ok' : 'nok'}">${gem.durum}</span>` : '-'}</td>
+            <td>${gem ? `${gem.guven || '-'} · ${gem.aciklama || ''}` : '-'}</td>
+          </tr>
+        `;
+      }).join('');
+      resultBody.innerHTML = rows;
+
+      const source = lastLocal || (lastGemini ? lastGemini.map((g, i) => ({ name: regions[i].name, present: g.durum })) : null);
+      if (source) {
+        const missing = source.filter(s => s.present === 'YOK').map(s => s.name);
+        const isOk = missing.length === 0;
+        overallStatus.innerHTML = `Genel Karar: <span class="badge ${isOk ? 'ok' : 'nok'}">${isOk ? 'OK (Tam)' : 'NOK (Eksik Var)'}</span>`;
+        missingSummary.textContent = isOk
+          ? 'Eksik bölme yok; her iki bölmede de nesne tespit edildi.'
+          : `Eksik bölgeler: ${missing.join(', ')}`;
+      }
+    }
+  </script>
+</body>
+</html>
